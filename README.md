@@ -5,11 +5,10 @@
 **A 100% client-side, zero-backend LinkedIn post writing, structuring, and formatting studio.**  
 Pair a dark-terminal rules editor on the left with a 1:1 pixel-accurate LinkedIn feed replica on the right.
 
-[https://img.shields.io/badge/Backend-Zero-00ff88?style=flat-square&labelColor=0b0e12]
-[https://img.shields.io/badge/Stack-HTML5%20%7C%20CSS3%20%7C%20ES6+-0a66c2?style=flat-square&labelColor=0b0e12]
-[https://img.shields.io/badge/Deploy-GitHub%20Pages-181717?style=flat-square&labelColor=0b0e12]
-[https://img.shields.io/badge/Storage-LocalStorage%20Only-ffb020?style=flat-square&labelColor=0b0e12]
-
+[https://img.shields.io/static/v1?label=Backend&message=Zero&color=00ff88&style=flat-square&labelColor=0b0e12]
+[https://img.shields.io/static/v1?label=Stack&message=HTML5%20%2F%20CSS3%20%2F%20ES6%2B&color=0a66c2&style=flat-square&labelColor=0b0e12]
+[https://img.shields.io/static/v1?label=Deploy&message=GitHub%20Pages&color=181717&style=flat-square&labelColor=0b0e12]
+[https://img.shields.io/static/v1?label=Storage&message=LocalStorage%20Only&color=ffb020&style=flat-square&labelColor=0b0e12]
 <br />
 
 <img src="screenshots/1.png" alt="PostForge Split-Screen Studio in LinkedIn Light Mode" width="100%" />
