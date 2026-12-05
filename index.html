@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="en" data-studio-theme="dark" data-li-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PostForge — LinkedIn Post Writing &amp; Feed Preview Studio</title>
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- TOP STUDIO BAR -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark">PF</div>
+        <span class="brand-title">PostForge</span>
+        <span class="brand-badge">ZERO-BACKEND</span>
+      </div>
+
+      <div class="topbar-center">
+        <!-- Mobile Write / Preview Switcher (< 900px) -->
+        <div class="mobile-pane-tabs" id="mobilePaneTabs">
+          <button type="button" class="seg-btn active" data-mobile-pane="write">Write</button>
+          <button type="button" class="seg-btn" data-mobile-pane="preview">Preview</button>
+        </div>
+
+        <!-- Desktop Layout Presets -->
+        <div class="segmented-group desktop-layout-presets" id="layoutPresets">
+          <button type="button" class="seg-btn active" data-layout="split">50 / 50</button>
+          <button type="button" class="seg-btn" data-layout="editor">Focus Editor</button>
+          <button type="button" class="seg-btn" data-layout="preview">Focus Feed Preview</button>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="icon-btn" id="undoBtn" title="Undo (Ctrl/Cmd + Z)">Undo</button>
+        <button type="button" class="icon-btn" id="redoBtn" title="Redo (Ctrl/Cmd + Y)">Redo</button>
+        <button type="button" class="icon-btn" id="authorModalBtn" title="Edit LinkedIn Author Profile">Author</button>
+        <button type="button" class="icon-btn" id="studioThemeBtn" title="Toggle Studio Dark/Light Mode">Studio: Dark</button>
+
+        <div class="dropdown-wrap">
+          <button type="button" class="icon-btn accent-outline" id="portabilityBtn">Import / Export ▾</button>
+          <div class="dropdown-menu" id="portabilityMenu">
+            <button type="button" class="dropdown-item" id="exportTxtBtn"><span>Export Post (.txt)</span><span>TXT</span></button>
+            <button type="button" class="dropdown-item" id="exportJsonBtn"><span>Export Workspace (.json)</span><span>JSON</span></button>
+            <button type="button" class="dropdown-item" id="importFileBtn"><span>Import .txt or .json</span><span>↑</span></button>
+            <button type="button" class="dropdown-item" id="resetDraftBtn"><span>Reset to Sample Draft</span><span>↺</span></button>
+          </div>
+          <input type="file" id="importFileInput" accept=".txt,.json" hidden />
+        </div>
+      </div>
+    </header>
+
+    <!-- SPLIT WORKSPACE -->
+    <main class="workspace" id="workspace">
+      <!-- LEFT PANE: STUDIO & GUARDRAIL EDITOR -->
+      <section class="pane pane-left" id="leftPane">
+        <div class="studio-scroll">
+          <!-- 8 Adaptive Post Blueprints -->
+          <div class="studio-card">
+            <div class="section-header">
+              <div class="section-title"><span class="dot"></span> Post Blueprints</div>
+              <span style="font-size: 11px; color: var(--studio-text-dim);">One-click structural skeletons</span>
+            </div>
+            <div class="blueprint-grid" id="blueprintGrid"></div>
+          </div>
+
+          <!-- Text & Unicode Rules Editor -->
+          <div class="studio-card editor-card">
+            <div class="format-toolbar" id="formatToolbar">
+              <button type="button" class="tb-btn" data-style="bold" title="Bold Sans-Serif (Ctrl/Cmd + B)">𝗕</button>
+              <button type="button" class="tb-btn" data-style="italic" title="Italic Sans-Serif (Ctrl/Cmd + I)">𝘐</button>
+              <button type="button" class="tb-btn" data-style="boldItalic" title="Bold Italic Sans-Serif">𝘽𝙄</button>
+              <button type="button" class="tb-btn" data-style="mono" title="Monospace Code/Tools (Ctrl/Cmd + Shift + M)">𝙼</button>
+              <button type="button" class="tb-btn" id="clearFormatBtn" title="Clear Unicode Formatting (Ctrl/Cmd + \)">Clear</button>
+              <span class="tb-sep"></span>
+              <button type="button" class="tb-btn" data-bullet="• " title="Insert Bullet">•</button>
+              <button type="button" class="tb-btn" data-bullet="▸ " title="Insert Arrow Bullet">▸</button>
+              <button type="button" class="tb-btn" data-bullet="→ " title="Insert Arrow">→</button>
+              <span class="tb-sep"></span>
+              <button type="button" class="tb-btn" id="splitParagraphsBtn" title="Split long paragraphs (>3 sentences) for mobile readability">Split ¶</button>
+            </div>
+
+            <!-- Fold Marker -->
+            <div class="fold-bar" id="foldBar">
+              <div class="fold-status">
+                <span>...see more fold (<span id="foldViewportLabel">Desktop ~210c / 4L</span>):</span>
+                <span class="fold-pill ok" id="foldPill">Hook fits cleanly</span>
+              </div>
+              <span id="charCountLabel">0 / 3,000 chars</span>
+            </div>
+
+            <div class="editor-wrap">
+              <textarea
+                id="postEditor"
+                class="post-textarea"
+                spellcheck="true"
+                placeholder="Start with a clear, specific hook in the first 2–3 lines..."
+              ></textarea>
+            </div>
+
+            <div class="hook-preview-strip">
+              <span style="flex-shrink: 0;">Fold cutoff:</span>
+              <span class="hook-snippet" id="hookCutoffSnippet">—</span>
+            </div>
+          </div>
+
+          <!-- Real-Time Rules Linter -->
+          <div class="studio-card">
+            <div class="section-header">
+              <div class="section-title"><span class="dot"></span> LinkedIn Rules &amp; OPSEC Linter</div>
+              <span style="font-size: 11px; color: var(--studio-text-dim);" id="linterSummaryLabel">Checking...</span>
+            </div>
+
+            <div class="metrics-row" id="metricsRow"></div>
+            <div class="linter-list" id="linterList"></div>
+          </div>
+        </div>
+
+        <!-- Sticky Pre-Publish Check & Copy -->
+        <div class="publish-footer">
+          <div class="checklist-row" id="checklistRow">
+            <label class="check-label">
+              <input type="checkbox" data-check="facts" />
+              <span>Facts &amp; dates verified</span>
+            </label>
+            <label class="check-label">
+              <input type="checkbox" data-check="credit" />
+              <span>Personal vs. team credit clear</span>
+            </label>
+            <label class="check-label">
+              <input type="checkbox" data-check="confidential" />
+              <span>No confidential info included</span>
+            </label>
+          </div>
+
+          <div class="copy-row">
+            <button type="button" class="primary-copy-btn" id="copyPublishBtn">
+              Copy Publish-Ready Post
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- DRAGGABLE SPLIT DIVIDER -->
+      <div class="split-divider" id="splitDivider" title="Drag to resize panes"></div>
+
+      <!-- RIGHT PANE: TRUE LINKEDIN FEED CANVAS -->
+      <section class="pane pane-right" id="rightPane">
+        <div class="preview-toolbar">
+          <div class="preview-controls-left">
+            <div class="li-pill-group" id="viewportSwitcher">
+              <button type="button" class="li-pill-btn active" data-viewport="desktop">Desktop (555px)</button>
+              <button type="button" class="li-pill-btn" data-viewport="mobile">Mobile (375px)</button>
+            </div>
+            <div class="li-pill-group" id="liThemeSwitcher">
+              <button type="button" class="li-pill-btn active" data-li-theme="light">LI Light</button>
+              <button type="button" class="li-pill-btn" data-li-theme="dark">LI Dark</button>
+            </div>
+          </div>
+
+          <div class="preview-controls-right">
+            <button type="button" class="li-tool-btn" id="uploadMediaBtn">+ Media / Slides</button>
+            <input type="file" id="mediaFileInput" accept="image/*" multiple hidden />
+          </div>
+        </div>
+
+        <div class="li-feed-scroll">
+          <div class="device-frame desktop-mode" id="deviceFrame">
+            <div class="li-card-shell">
+              <div class="mobile-chrome-bar">
+                <span>9:41</span>
+                <span>LinkedIn App Preview</span>
+                <span>5G 100%</span>
+              </div>
+
+              <!-- PIXEL-EXACT LINKEDIN POST CARD -->
+              <article class="li-post-card" id="liPostCard">
+                <!-- Header Row -->
+                <div class="li-header">
+                  <div class="li-author-left">
+                    <div class="li-avatar" id="liAvatar" title="Click to edit author profile">AR</div>
+                    <div class="li-identity">
+                      <div class="li-name-row">
+                        <span class="li-author-name" id="liAuthorName">Alex Rivera</span>
+                        <span class="li-conn-badge" id="liConnBadge">• 1st</span>
+                      </div>
+                      <div class="li-headline" id="liAuthorHeadline">Security Engineer &amp; Full-Stack Builder | AppSec &amp; Open Source</div>
+                      <div class="li-meta-row">
+                        <span>Just now •</span>
+                        <svg class="li-globe-icon" viewBox="0 0 16 16" aria-label="Public">
+                          <path d="M8 1a7 7 0 107 7 7 7 0 00-7-7zM3 8a5 5 0 011-3l.55.55A1.5 1.5 0 015 6.62v1.07a.75.75 0 00.22.53l.56.56a.75.75 0 00.53.22H7v.69a.75.75 0 00.22.53l.56.56a.75.75 0 01.22.53V13a5 5 0 01-5-5zm6.24 4.83l2-2.46a.75.75 0 00.09-.8l-.58-1.16A.76.76 0 0010 8H7v-.19a.51.51 0 01.28-.45l.38-.19a.74.74 0 01.68 0L9 7.5l.38-.7a1 1 0 00.12-.48v-.85a1 1 0 01.41-.8l.45-.34a.75.75 0 00.25-.82l-.38-.95A5 5 0 0113 8a5 5 0 01-3.76 4.83z"></path>
+                        </svg>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="li-header-controls">
+                    <button type="button" class="li-ctrl-btn" id="liMoreBtn" title="More options">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M14 12a2 2 0 11-2-2 2 2 0 012 2zM4 10a2 2 0 102 2 2 2 0 00-2-2zm16 0a2 2 0 102 2 2 2 0 00-2-2z"></path>
+                      </svg>
+                    </button>
+                    <button type="button" class="li-ctrl-btn" id="liHideBtn" title="Hide post preview">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
+                        <path d="M13.42 12l4.79-4.79a1 1 0 00-1.42-1.42L12 10.59 7.21 5.79A1 1 0 005.79 7.21L10.59 12l-4.8 4.79a1 1 0 001.42 1.42L12 13.41l4.79 4.8a1 1 0 001.42-1.42z"></path>
+                      </svg>
+                    </button>
+                  </div>
+                </div>
+
+                <!-- Post Body + Interactive ...see more -->
+                <div class="li-body-wrap">
+                  <span class="li-body-content" id="liBodyContent"></span>
+                </div>
+
+                <!-- Edge-to-Edge Media & PDF Carousel Preview -->
+                <div class="li-media-container" id="liMediaContainer">
+                  <div class="carousel-header-bar" id="carouselHeaderBar">
+                    <span id="carouselDocTitle">Document_Deck.pdf</span>
+                    <span id="carouselSlideCountTop">4 pages</span>
+                  </div>
+                  <div class="li-media-frame ratio-landscape" id="liMediaFrame">
+                    <img id="liMediaImg" alt="Post media attachment" />
+                    <span class="carousel-badge" id="carouselBadge">1 / 1</span>
+                    <button type="button" class="carousel-arrow prev" id="carouselPrevBtn" aria-label="Previous slide">‹</button>
+                    <button type="button" class="carousel-arrow next" id="carouselNextBtn" aria-label="Next slide">›</button>
+                  </div>
+                </div>
+
+                <!-- Reaction Summary Row -->
+                <div class="li-social-counts">
+                  <div class="li-reactions-left">
+                    <span class="li-reaction-stack">
+                      <!-- Like Blue -->
+                      <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <circle cx="8" cy="8" r="8" fill="#0A66C2"></circle>
+                        <path d="M11.6 7.5c.3 0 .6.2.6.6 0 .3-.1.5-.3.7.2.2.3.4.3.7 0 .3-.2.6-.5.7.1.2.1.5 0 .7-.2.3-.5.5-.9.5H7.6c-.5 0-.9-.2-1.3-.4H5.1V7.2h.7c.7 0 1.4-.6 1.7-1.4l.4-1.2c.1-.4.5-.6.9-.5.4.1.6.5.6.9v1.9h2.2zM4 7.2h.8v4.2H4V7.2z" fill="#fff"></path>
+                      </svg>
+                      <!-- Celebrate Green -->
+                      <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <circle cx="8" cy="8" r="8" fill="#44712E"></circle>
+                        <path d="M8.8 4.2l1 2.2 2.4.3-1.8 1.7.4 2.4-2-1.1-2.1 1.1.4-2.4L5.3 6.7l2.4-.3 1.1-2.2z" fill="#DDF3C9"></path>
+                      </svg>
+                      <!-- Insightful Amber -->
+                      <svg viewBox="0 0 16 16" aria-hidden="true">
+                        <circle cx="8" cy="8" r="8" fill="#B24020"></circle>
+                        <path d="M8 3.6a3 3 0 00-1.6 5.5c.3.2.5.6.5 1v.4h2.2v-.4c0-.4.2-.8.5-1A3 3 0 008 3.6zm-.8 7.7h1.6v.8H7.2v-.8z" fill="#FCE2B6"></path>
+                      </svg>
+                    </span>
+                    <span id="liReactionCount">42</span>
+                  </div>
+                  <div>
+                    <span>6 comments • 2 reposts</span>
+                  </div>
+                </div>
+
+                <div class="li-hairline"></div>
+
+                <!-- 4-Column Bottom Action Bar -->
+                <div class="li-actions-row">
+                  <button type="button" class="li-action-btn" id="liLikeActionBtn">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M7 10v12"></path>
+                      <path d="M15 5.88L14 10h5.83a2 2 0 011.92 2.56l-2.33 8A2 2 0 0117.5 22H4a2 2 0 01-2-2v-8a2 2 0 012-2h2.76a2 2 0 001.79-1.11L12 2a3.13 3.13 0 013 3.88z"></path>
+                    </svg>
+                    <span>Like</span>
+                  </button>
+
+                  <button type="button" class="li-action-btn" data-li-action="Comment">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"></path>
+                    </svg>
+                    <span>Comment</span>
+                  </button>
+
+                  <button type="button" class="li-action-btn" data-li-action="Repost">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17 1l4 4-4 4"></path>
+                      <path d="M3 11V9a4 4 0 014-4h14"></path>
+                      <path d="M7 23l-4-4 4-4"></path>
+                      <path d="M21 13v2a4 4 0 01-4 4H3"></path>
+                    </svg>
+                    <span>Repost</span>
+                  </button>
+
+                  <button type="button" class="li-action-btn" data-li-action="Send">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                      <line x1="22" y1="2" x2="11" y2="13"></line>
+                      <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                    <span>Send</span>
+                  </button>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <!-- Media Framing & Carousel Controls Dock -->
+          <div class="media-dock" id="mediaDock">
+            <div style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+              <span style="font-weight: 600;">Media Framing:</span>
+              <div class="li-pill-group" id="mediaRatioSwitcher">
+                <button type="button" class="li-pill-btn active" data-ratio="landscape">1200×627</button>
+                <button type="button" class="li-pill-btn" data-ratio="square">1:1</button>
+                <button type="button" class="li-pill-btn" data-ratio="portrait">4:5</button>
+                <button type="button" class="li-pill-btn" data-ratio="carousel">PDF Carousel</button>
+              </div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 6px;">
+              <button type="button" class="li-tool-btn" id="loadSampleMediaBtn">Sample Cert</button>
+              <button type="button" class="li-tool-btn" id="clearMediaBtn">Clear Media</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- AUTHOR PROFILE MODAL -->
+  <div class="modal-backdrop" id="authorModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Author Profile (Feed Preview)</h3>
+        <button type="button" class="icon-btn" id="closeAuthorModalBtn">Close</button>
+      </div>
+      <div class="form-field">
+        <label for="authorNameInput">Author Name</label>
+        <input type="text" id="authorNameInput" class="form-input" maxlength="60" />
+      </div>
+      <div class="form-field">
+        <label for="authorHeadlineInput">Headline (auto-truncates on single line)</label>
+        <input type="text" id="authorHeadlineInput" class="form-input" maxlength="160" />
+      </div>
+      <div class="form-field">
+        <label for="authorConnInput">Connection Badge</label>
+        <select id="authorConnInput" class="form-input">
+          <option value="• 1st">• 1st</option>
+          <option value="• 2nd">• 2nd</option>
+          <option value="• 3rd+">• 3rd+</option>
+          <option value="• Following">• Following</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label>Profile Photo (48×48px circular)</label>
+        <div style="display: flex; gap: 8px; align-items: center;">
+          <button type="button" class="icon-btn" id="uploadAvatarBtn">Upload Photo</button>
+          <button type="button" class="icon-btn" id="clearAvatarBtn">Use Monogram</button>
+          <input type="file" id="avatarFileInput" accept="image/*" hidden />
+        </div>
+      </div>
+      <button type="button" class="primary-copy-btn" id="saveAuthorBtn" style="height: 36px;">Save Profile</button>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div class="toast" id="toast"></div>
+
+  <script defer src="js/blueprints.js"></script>
+  <script defer src="js/unicode-engine.js"></script>
+  <script defer src="js/linter.js"></script>
+  <script defer src="js/app.js"></script>
+</body>
+</html>
